@@ -1,0 +1,15 @@
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+*.log
+*.lnk
+*.reg
+*.cmd
+*.json
+portable-resources/
+migration-d-tools/
+probe/
+README.txt
+使用说明.txt
