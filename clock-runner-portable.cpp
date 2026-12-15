@@ -7,7 +7,8 @@
 #include "clock-loader.hpp"
 #include "clock-profiles.hpp"
 #include <commctrl.h>
-#include <shellapi.h>
+#include <algorithm>
+#include <span>
 #include <winver.h>
 #include <cstdarg>
 #include <cstdio>
@@ -19,8 +20,8 @@
 namespace {
 
 constexpr wchar_t productTitle[] = L"双时区时钟 NativeDualClock";
-constexpr wchar_t portableVersion[] = L"2.2.0-portable";
-constexpr wchar_t hookFileName[] = L"NativeDualClockHook-2.2.0.dll";
+constexpr wchar_t portableVersion[] = L"2.2.2-portable";
+constexpr wchar_t hookFileName[] = L"NativeDualClockHook-2.2.2.dll";
 constexpr wchar_t cacheRoot[] = L"NativeDualClock";
 constexpr int hookResourceId = 101;
 constexpr wchar_t autostartName[] = L"NativeDualClockPortable";
@@ -44,11 +45,20 @@ void EnableDarkModeMenus() {
     }
 }
 
+std::wstring ExecutablePath() {
+    std::wstring path(MAX_PATH, L'\0');
+    for (;;) {
+        DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        if (length < path.size()) {
+            path.resize(length);
+            return path;
+        }
+        path.resize(path.size() * 2);
+    }
+}
+
 void CleanupAdjacentTempExe() {
-    wchar_t exe[32768]{};
-    DWORD length = GetModuleFileNameW(nullptr, exe, ARRAYSIZE(exe));
-    if (!length || length >= ARRAYSIZE(exe)) return;
-    std::wstring dir(exe, length);
+    std::wstring dir = ExecutablePath();
     size_t slash = dir.find_last_of(L"\\/");
     if (slash == std::wstring::npos) return;
     std::wstring leftover = dir.substr(0, slash + 1) + L"NativeDualClockPortable-old.tmp.exe";
@@ -166,17 +176,18 @@ bool MakeDirectories(const std::wstring& path) {
 }
 
 bool BaseDirectory(std::wstring& root) {
-    wchar_t buffer[32768]{};
-    DWORD length = GetEnvironmentVariableW(L"NDC_CACHE_DIR", buffer, ARRAYSIZE(buffer));
-    if (!length || length >= ARRAYSIZE(buffer)) {
-        length = GetEnvironmentVariableW(L"LOCALAPPDATA", buffer, ARRAYSIZE(buffer));
-        if (!length || length >= ARRAYSIZE(buffer)) {
-            length = GetEnvironmentVariableW(L"APPDATA", buffer, ARRAYSIZE(buffer));
-            if (!length || length >= ARRAYSIZE(buffer)) return false;
-        }
+    for (PCWSTR name : {L"NDC_CACHE_DIR", L"LOCALAPPDATA", L"APPDATA"}) {
+        DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
+        if (size <= 1) continue;
+        root.resize(size);
+        DWORD length = GetEnvironmentVariableW(name, root.data(), size);
+        if (!length || length >= size) return false;
+        root.resize(length);
+        root += L"\\";
+        root += cacheRoot;
+        return true;
     }
-    root = std::wstring(buffer) + L"\\" + cacheRoot;
-    return true;
+    return false;
 }
 
 void Log(const wchar_t* format, ...) {
@@ -211,7 +222,7 @@ void Log(const wchar_t* format, ...) {
     CloseHandle(file);
 }
 
-bool CachePath(const std::vector<BYTE>& bytes, std::wstring& path) {
+bool CachePath(std::span<const BYTE> bytes, std::wstring& path) {
     unsigned long long hash = 1469598103934665603ull;
     for (BYTE byte : bytes) {
         hash ^= byte;
@@ -249,7 +260,7 @@ void PruneStaleCaches(const std::wstring& keep) {
     FindClose(search);
 }
 
-bool ReadHookResource(std::vector<BYTE>& bytes) {
+bool ReadHookResource(std::span<const BYTE>& bytes) {
     HRSRC resource = FindResourceW(nullptr, MAKEINTRESOURCEW(hookResourceId), RT_RCDATA);
     if (!resource) return false;
     DWORD size = SizeofResource(nullptr, resource);
@@ -257,28 +268,29 @@ bool ReadHookResource(std::vector<BYTE>& bytes) {
     if (!loaded) return false;
     const auto* data = static_cast<const BYTE*>(LockResource(loaded));
     if (!data) return false;
-    bytes.assign(data, data + size);
+    bytes = {data, size};
     return true;
 }
 
-bool FileMatches(PCWSTR path, const std::vector<BYTE>& expected) {
+bool FileMatches(PCWSTR path, std::span<const BYTE> expected) {
     HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) return false;
     LARGE_INTEGER size{};
     bool matches = GetFileSizeEx(file, &size) && size.QuadPart == static_cast<LONGLONG>(expected.size());
-    if (matches) {
-        std::vector<BYTE> buffer(expected.size());
+    BYTE buffer[16384];
+    while (matches && !expected.empty()) {
+        DWORD count = static_cast<DWORD>((std::min)(expected.size(), sizeof(buffer)));
         DWORD read = 0;
-        matches = ReadFile(file, buffer.data(), static_cast<DWORD>(buffer.size()), &read, nullptr) &&
-                  read == buffer.size() &&
-                  std::memcmp(buffer.data(), expected.data(), expected.size()) == 0;
+        matches = ReadFile(file, buffer, count, &read, nullptr) && read == count &&
+                  std::memcmp(buffer, expected.data(), count) == 0;
+        expected = expected.subspan(count);
     }
     CloseHandle(file);
     return matches;
 }
 
-bool WriteAll(PCWSTR path, const std::vector<BYTE>& bytes) {
+bool WriteAll(PCWSTR path, std::span<const BYTE> bytes) {
     HANDLE file = CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) return false;
     DWORD written = 0;
@@ -290,7 +302,7 @@ bool WriteAll(PCWSTR path, const std::vector<BYTE>& bytes) {
 }
 
 bool EnsureHookDll(std::wstring& path, HookState& state, DWORD& error) {
-    std::vector<BYTE> bytes;
+    std::span<const BYTE> bytes;
     if (!ReadHookResource(bytes)) {
         error = ERROR_RESOURCE_NOT_FOUND;
         Trace(L"resource missing");
@@ -377,10 +389,9 @@ void PresentCommandOutput(const ConsoleSession& console, const std::string& utf8
 }
 
 std::wstring AutostartCommand() {
-    wchar_t exe[32768]{};
-    DWORD length = GetModuleFileNameW(nullptr, exe, ARRAYSIZE(exe));
-    if (!length || length == ARRAYSIZE(exe)) return {};
-    return L"\"" + std::wstring(exe) + L"\" --quiet";
+    auto exe = ExecutablePath();
+    if (exe.empty()) return {};
+    return L"\"" + exe + L"\" --quiet";
 }
 
 bool ReadAutostart(std::wstring& value) {
@@ -474,7 +485,7 @@ bool StopLegacyRunners() {
 }
 
 int PrintStatus(const ConsoleSession& console) {
-    std::vector<BYTE> bytes;
+    std::span<const BYTE> bytes;
     std::wstring directory, path;
     HookState state = HookState::missing;
     if (ReadHookResource(bytes) && CachePath(bytes, directory)) {
@@ -487,7 +498,16 @@ int PrintStatus(const ConsoleSession& console) {
     bool autostartOn = ReadAutostart(autoVal);
 
     char out[2048]{};
+    // Explorer can keep the mapping alive after the runner has disappeared.
+    HANDLE runner = OpenMutexW(SYNCHRONIZE, FALSE, runnerMutexName);
+    if (!runner && GetLastError() != ERROR_FILE_NOT_FOUND) return static_cast<int>(GetLastError());
     HANDLE mapping = OpenFileMappingW(FILE_MAP_READ, FALSE, statusMappingName);
+    if (runner) CloseHandle(runner);
+    if (mapping && !runner) {
+        CloseHandle(mapping);
+        PresentCommandOutput(console, "state=orphaned\nrunnerPid=0\n", MB_ICONWARNING);
+        return ERROR_NOT_FOUND;
+    }
     if (!mapping) {
         std::snprintf(out, sizeof(out),
                       "state=not-running\nversion=%s\nautostart=%s\nhookDll=%s\nhookDllState=%s\n",
@@ -742,6 +762,7 @@ int StopRunner(const ConsoleSession& console, bool silentUi = false) {
 }
 
 void ShowInteractiveControlDialog(const ConsoleSession& console, bool* outStopRequested = nullptr) {
+    EnableDarkModeMenus();
     LONG backend = backendNone;
     LONG monitors = 0;
     wchar_t modName[64]{};
@@ -806,7 +827,8 @@ void ShowInteractiveControlDialog(const ConsoleSession& console, bool* outStopRe
         config.cbSize = sizeof(config);
         config.dwFlags = TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION;
         config.pszWindowTitle = productTitle;
-        config.pszMainIcon = TD_INFORMATION_ICON;
+        config.hInstance = GetModuleHandleW(nullptr);
+        config.pszMainIcon = MAKEINTRESOURCEW(1);
         config.pszMainInstruction = L"双时区时钟正在后台运行";
         config.pszContent = summary;
         config.pButtons = buttons;
@@ -854,6 +876,7 @@ void ShowClockContextMenu(const ConsoleSession& console,
     static constexpr wchar_t menuClassName[] = L"NativeDualClockMenuHost";
     HINSTANCE instance = GetModuleHandleW(nullptr);
     if (!classRegistered) {
+        EnableDarkModeMenus();
         WNDCLASSEXW wc{};
         wc.cbSize = sizeof(wc);
         wc.lpfnWndProc = DefWindowProcW;
@@ -887,7 +910,7 @@ void ShowClockContextMenu(const ConsoleSession& console,
     bool autostartOn = ReadAutostart(autoValue);
 
     wchar_t header[160]{};
-    std::swprintf(header, ARRAYSIZE(header), L"双时区时钟 2.2.0 (%ls)",
+    std::swprintf(header, ARRAYSIZE(header), L"双时区时钟 2.2.2 (%ls)",
                   clockPaused ? L"已暂停，仅保留快捷菜单" : BackendDisplayName(backend));
 
     constexpr UINT idHeader = 1;
@@ -961,9 +984,10 @@ void ShowClockContextMenu(const ConsoleSession& console,
     }
 }
 
-int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, bool quiet) {
+int RunClock(const ConsoleSession& console, bool quiet) {
     StopLegacyRunners();
-    HANDLE mutex = CreateMutexW(nullptr, TRUE, runnerMutexName);
+    // Only the lifetime of this named object matters. No ownership or full access is needed.
+    HANDLE mutex = CreateMutexExW(nullptr, runnerMutexName, 0, SYNCHRONIZE);
     if (!mutex) {
         DWORD error = GetLastError();
         Trace(L"mutex failed: %lu", error);
@@ -975,6 +999,15 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
         CloseHandle(mutex);
         if (!quiet) ShowInteractiveControlDialog(console);
         return 0;
+    }
+
+    std::wstring libraryPath;
+    HookState state = HookState::missing;
+    DWORD cacheError = 0;
+    if (!EnsureHookDll(libraryPath, state, cacheError)) {
+        CloseHandle(mutex);
+        ReportFailure(cacheError ? cacheError : ERROR_OPEN_FAILED, quiet);
+        return cacheError ? static_cast<int>(cacheError) : ERROR_OPEN_FAILED;
     }
 
     HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, stopEventName);
@@ -1021,6 +1054,8 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
     }
 
     Log(L"start version=%ls hook=%ls", portableVersion, libraryPath.c_str());
+    if (status->runnerPid && status->state == running)
+        Log(L"recover previous-runner=%lu explorer=%lu", status->runnerPid, status->explorerPid);
     status->runnerPid = GetCurrentProcessId();
     InterlockedExchange(&status->desired, startClock);
     InterlockedExchange(&status->state, waiting);
@@ -1055,6 +1090,8 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
     HHOOK mouseHook = nullptr;
     DWORD mouseHookThread = 0;
     DWORD attachedPid = 0;
+    HRESULT restart = RegisterApplicationRestart(L"--quiet --no-autostart", RESTART_NO_PATCH | RESTART_NO_REBOOT);
+    if (FAILED(restart)) Log(L"restart registration failed hr=0x%08lx", static_cast<DWORD>(restart));
     DWORD missingTaskbarTicks = 0;
     bool uncertain = false;
     bool clockPaused = false;
@@ -1067,15 +1104,10 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
         DWORD pid = 0;
         if (taskbar) GetWindowThreadProcessId(taskbar, &pid);
 
-        if (!pid) {
-            if (++missingTaskbarTicks >= 15) {
-                Log(L"exit reason=no-shell-taskbar");
-                exitCode = ERROR_INVALID_WINDOW_HANDLE;
-                stopReason = L"no-shell-taskbar";
-                break;
-            }
-        } else {
+        if (pid) {
             missingTaskbarTicks = 0;
+        } else if (missingTaskbarTicks < 15 && ++missingTaskbarTicks == 15) {
+            Log(L"waiting for taskbar; retry every 10 seconds");
         }
 
         if (pid != attachedPid) {
@@ -1092,12 +1124,15 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
             uncertain = false;
             clockPaused = false;
             attachedPid = pid;
-            status->explorerPid = pid;
-            status->moduleName[0] = L'\0';
+            // Reconnecting to an already active hook does not reselect its backend.
+            if (pid && status->explorerPid != pid) {
+                status->moduleName[0] = L'\0';
+                InterlockedExchange(&status->backend, backendNone);
+            }
+            if (pid) status->explorerPid = pid;
             status->firstTopText[0] = L'\0';
             status->firstBottomText[0] = L'\0';
             InterlockedExchange(&status->observed, 0);
-            InterlockedExchange(&status->backend, backendNone);
             InterlockedExchange(&status->monitorCount, 0);
             InterlockedExchange(&status->error, 0);
             InterlockedExchange(&status->state, waiting);
@@ -1112,13 +1147,23 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
                                       PROCESS_VM_READ | PROCESS_VM_WRITE | SYNCHRONIZE, FALSE, pid);
                 if (!process) error = GetLastError();
                 if (process) {
-                    wchar_t image[32768]{}, windows[32768]{};
-                    DWORD count = ARRAYSIZE(image);
-                    if (!QueryFullProcessImageNameW(process, 0, image, &count) ||
-                        !GetWindowsDirectoryW(windows, ARRAYSIZE(windows))) {
-                        error = GetLastError();
-                    } else if (_wcsicmp(image, (std::wstring(windows) + L"\\explorer.exe").c_str()) != 0) {
-                        error = ERROR_BAD_EXE_FORMAT;
+                    std::wstring windows(MAX_PATH, L'\0');
+                    UINT length = GetWindowsDirectoryW(windows.data(), static_cast<UINT>(windows.size()));
+                    if (length >= windows.size()) {
+                        windows.resize(length);
+                        length = GetWindowsDirectoryW(windows.data(), length);
+                    }
+                    if (!length || length >= windows.size()) {
+                        error = length ? ERROR_INSUFFICIENT_BUFFER : GetLastError();
+                    } else {
+                        windows.resize(length);
+                        windows += L"\\explorer.exe";
+                        DWORD count = static_cast<DWORD>(windows.size() + 1);
+                        std::wstring image(count, L'\0');
+                        if (!QueryFullProcessImageNameW(process, 0, image.data(), &count))
+                            error = GetLastError();
+                        else if (_wcsicmp(image.c_str(), windows.c_str()) != 0)
+                            error = ERROR_BAD_EXE_FORMAT;
                     }
                 }
             }
@@ -1132,7 +1177,15 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
                 if (!InvokeRemote(process, remoteControl, nullptr, result, uncertain)) error = GetLastError();
                 else if (result) error = result;
             }
-            if (error) {
+            // A shell restart can race the initial taskbar lookup.
+            if (error && !uncertain && !IsWindow(taskbar)) {
+                Log(L"taskbar disappeared during attach error=%lu", error);
+                if (process) CloseHandle(process);
+                process = nullptr;
+                remoteControl = nullptr;
+                attachedPid = 0;
+                InterlockedExchange(&status->state, waiting);
+            } else if (error) {
                 InterlockedExchange(&status->error, static_cast<LONG>(error));
                 InterlockedExchange(&status->state, failed);
                 Log(L"failed error=%lu", error);
@@ -1167,14 +1220,19 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
             }
         }
 
-        HANDLE waitHandles[2] = {stop, menuEvent};
-        DWORD wait = MsgWaitForMultipleObjects(2, waitHandles, FALSE, 2000, QS_ALLINPUT);
+        // Explorer exit signals its handle immediately. Occasionally recheck for a
+        // taskbar rebuilt inside the same process, keeping fast retries during startup.
+        HANDLE waitHandles[] = {stop, menuEvent, process};
+        const DWORD count = process ? 3 : 2;
+        const DWORD timeout = missingTaskbarTicks >= 15 ? 10000 :
+                              mouseHook && (status->state == running || clockPaused) ? 60000 : 2000;
+        DWORD wait = MsgWaitForMultipleObjects(count, waitHandles, FALSE, timeout, QS_ALLINPUT);
         if (wait == WAIT_OBJECT_0) {
             quitting = true;
             stopReason = L"stop-event";
         } else if (wait == WAIT_OBJECT_0 + 1) {
             ShowClockContextMenu(console, status, process, remoteControl, uncertain, clockPaused, quitting, stopReason);
-        } else if (wait == WAIT_OBJECT_0 + 2) {
+        } else if (wait == WAIT_OBJECT_0 + count) {
             MSG msg{};
             while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
                 TranslateMessage(&msg);
@@ -1220,20 +1278,14 @@ int RunClock(const ConsoleSession& console, const std::wstring& libraryPath, boo
     CloseHandle(menuEvent);
     CloseHandle(stop);
     FreeLibrary(library);
-    ReleaseMutex(mutex);
     CloseHandle(mutex);
     return exitCode;
 }
 
 }  // namespace
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
-    EnableDarkModeMenus();
+int wmain(int argc, wchar_t** argv) {
     CleanupAdjacentTempExe();
-
-    int argc = 0;
-    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    if (!argv) return static_cast<int>(GetLastError());
 
     bool quiet = false;
     bool forceAutostart = false;
@@ -1249,7 +1301,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         else if (action.empty()) action = token;
         else badArgs = true;
     }
-    LocalFree(argv);
 
     ConsoleSession console;
     if (!action.empty() || TraceEnabled()) {
@@ -1265,14 +1316,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         if (forceAutostart && !skipAutostart) InstallAutostart();
         else if (!skipAutostart) RefreshExistingAutostartIfPresent();
 
-        std::wstring libraryPath;
-        HookState state = HookState::missing;
-        DWORD error = 0;
-        if (!EnsureHookDll(libraryPath, state, error)) {
-            ReportFailure(error ? error : ERROR_OPEN_FAILED, quiet);
-            return error ? static_cast<int>(error) : ERROR_OPEN_FAILED;
-        }
-        return RunClock(console, libraryPath, quiet);
+        return RunClock(console, quiet);
     }
 
     if (_wcsicmp(action.c_str(), L"--status") == 0) return PrintStatus(console);

@@ -10,7 +10,7 @@ Single portable executable · Zero external dependencies · Adaptive Windows Nat
 [![Latest release](https://img.shields.io/github/v/release/DrFanghaiz/NativeDualClock?label=release&color=2ea043)](../../../releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/DrFanghaiz/NativeDualClock/total?color=2ea043)](../../../releases)
 [![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4)](#compatibility)
-[![Footprint](https://img.shields.io/badge/C%2B%2B23-1.5%20MB%20Standalone-57606a)](#build-from-source)
+[![Footprint](https://img.shields.io/badge/C%2B%2B23-559%20KiB%20Standalone-57606a)](#build-from-source)
 [![License: MIT](https://img.shields.io/github/license/DrFanghaiz/NativeDualClock?color=lightgrey)](../LICENSE)
 
 [简体中文](../README.md) · English
@@ -32,8 +32,8 @@ Single portable executable · Zero external dependencies · Adaptive Windows Nat
 - **Dual-engine auto-adaptation** — Uses a runtime PE64 Import &amp; Delay-Import resolver instead of brittle hardcoded offsets. Supports **Windows 11 native XAML taskbar**, **StartAllBack 3.x x64** builds, and **Windows 10 classic taskbar** seamlessly.
 - **Smart anti-duplication** — Automatically switches the top row to US Eastern time when the host system timezone itself is set to China Standard Time (`CST`), and maps concise 2-character labels for other major timezones.
 - **Zero tray clutter (`Shift + Right-Click` menu)** — Keeps normal right-clicks 100% native while letting you hold `Shift` and right-click the taskbar clock for a dark-mode-aware popup menu (pause/resume, autostart toggle, refresh, status dialog, full exit).
-- **Single-file portable delivery** — Embeds the hook DLL inside a single `1.5 MB` static C++23 executable; no Windhawk, .NET, or external runtimes required.
-- **Negligible footprint** — ~1.5–2 MB resident memory and near-0% idle CPU usage, with 5-second timezone metadata caching and narrow-date anti-clipping layout math.
+- **Single-file portable delivery** — The portable executable includes the clock DLL and is about 559 KiB. It runs without Windhawk, .NET, or third-party runtimes.
+- **Negligible footprint** — On one Windows 11 x64 + StartAllBack machine, the idle runner used about 0.73 MiB of private working set and 6.26 MiB of total working set before the menu was opened.
 
 ---
 

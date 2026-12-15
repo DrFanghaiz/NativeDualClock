@@ -10,7 +10,7 @@
 [![Latest release](https://img.shields.io/github/v/release/DrFanghaiz/NativeDualClock?label=release&color=2ea043)](../../releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/DrFanghaiz/NativeDualClock/total?color=2ea043)](../../releases)
 [![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4)](#环境兼容性)
-[![Footprint](https://img.shields.io/badge/C%2B%2B23-1.5%20MB%20Standalone-57606a)](#从源码构建与自动化测试)
+[![Footprint](https://img.shields.io/badge/C%2B%2B23-559%20KiB%20Standalone-57606a)](#从源码构建与自动化测试)
 [![License: MIT](https://img.shields.io/github/license/DrFanghaiz/NativeDualClock?color=lightgrey)](LICENSE)
 
 简体中文 · [English](docs/README.en.md)
@@ -32,8 +32,8 @@
 - **双引擎自适应，升级不失效** — 抛弃脆弱的硬编码版本偏移表，改为运行时动态解析 PE64 导入表（与延迟导入表）。同一份程序自动兼容 **Windows 11 原生 XAML 任务栏**、**StartAllBack 3.x x64** 各主流版本以及 **Windows 10 经典任务栏**。
 - **中国 / 美东智能防重复** — 当本机系统时区本身设为北京时间（`China Standard Time`）时，上行会自动切换显示美东时间；在其他时区则自动映射两字等宽地区标签（美东、美西、美中、伦敦、东京、首尔、悉尼、欧洲、本地）。
 - **零托盘图标，`Shift + 右键` 随时控制** — 不往托盘里塞多余图标。普通右键 100% 保留系统原生菜单；按住 `Shift` 右键点击时钟即可呼出深浅色自适应菜单，随时暂停/恢复、刷新、查看状态或开关开机自启。
-- **单文件零依赖** — 内嵌 Hook DLL 到单个 `1.5 MB` 可执行文件中，双击即用，无需 Windhawk、.NET 或任何第三方运行时。
-- **极致轻量与无闪烁刷新** — 常驻内存仅约 `1.5–2 MB`，稳态 CPU 占用接近 `0%`；采用 5 秒动态时区缓存与窄日期防挤压列宽计算，刷新时仅更新任务栏而不闪烁资源管理器窗口。
+- **单文件零依赖** — 内嵌时钟 DLL 的便携程序约 559 KiB，双击即用，无需 Windhawk、.NET 或第三方运行时。
+- **极致轻量与无闪烁刷新** — 在一台 Windows 11 x64 + StartAllBack 机器上，启动并稳定后、打开菜单前，后台主进程的独占工作集约 0.73 MiB，总工作集约 6.26 MiB。刷新只更新任务栏。
 
 ---
 

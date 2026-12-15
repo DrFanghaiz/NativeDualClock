@@ -4,8 +4,8 @@ param(
     [string]$OutputDirectory = $PSScriptRoot
 )
 $ErrorActionPreference = 'Stop'
-$common = @('-std=c++23', '-O2', '-static', '-DUNICODE', '-D_UNICODE', '-D_WIN32_WINNT=0x0A00', '-target', 'x86_64-w64-mingw32', '-Wall', '-Wextra')
-$hookName = 'NativeDualClockHook-2.2.0.dll'
+$common = @('-std=c++23', '-Oz', '-flto', '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections', '-s', '-static', '-DUNICODE', '-D_UNICODE', '-D_WIN32_WINNT=0x0A00', '-target', 'x86_64-w64-mingw32', '-Wall', '-Wextra')
+$hookName = 'NativeDualClockHook-2.2.2.dll'
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 
@@ -21,6 +21,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Clock DLL build failed.' }
 $scratch = Join-Path $output 'portable-resources'
 New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 Copy-Item -LiteralPath $hookPath -Destination (Join-Path $scratch $hookName) -Force
+
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dualclock.ico') -Destination $scratch -Force
 
 $manifest = Join-Path $scratch 'portable.manifest'
 @"
@@ -43,12 +45,13 @@ $manifest = Join-Path $scratch 'portable.manifest'
 $rc = Join-Path $scratch 'portable-resources.rc'
 @"
 #include <winres.h>
+1 ICON "dualclock.ico"
 1 24 "portable.manifest"
 101 RCDATA "$hookName"
 
 1 VERSIONINFO
-FILEVERSION 2,2,0,0
-PRODUCTVERSION 2,2,0,0
+FILEVERSION 2,2,2,0
+PRODUCTVERSION 2,2,2,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -60,12 +63,12 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "NativeDualClock"
-            VALUE "FileDescription", "Dual timezone taskbar clock for Windows Native & StartAllBack (portable)"
-            VALUE "FileVersion", "2.2.0.0"
+            VALUE "FileDescription", "NativeDualClock - Dual Time Zone Clock"
+            VALUE "FileVersion", "2.2.2.0"
             VALUE "InternalName", "NativeDualClockPortable"
             VALUE "OriginalFilename", "NativeDualClockPortable.exe"
             VALUE "ProductName", "NativeDualClock Portable"
-            VALUE "ProductVersion", "2.2.0.0"
+            VALUE "ProductVersion", "2.2.2.0"
         END
     END
     BLOCK "VarFileInfo"
@@ -86,5 +89,5 @@ try {
 
 & $Compiler @common -municode -mwindows -I $PSScriptRoot `
     (Join-Path $PSScriptRoot 'clock-runner-portable.cpp') $resource `
-    -o (Join-Path $output 'NativeDualClockPortable.exe') -luser32 -ladvapi32 -lshell32 -lversion
+    -o (Join-Path $output 'NativeDualClockPortable.exe') -luser32 -ladvapi32 -lversion
 if ($LASTEXITCODE -ne 0) { throw 'Portable runner build failed.' }
