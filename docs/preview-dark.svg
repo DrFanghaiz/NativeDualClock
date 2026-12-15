@@ -1,137 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 360" width="860" height="360" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 212" width="820" height="212">
+  <title>NativeDualClock · 美东 21:30 12/31 · 北京 10:30 01/01</title>
   <defs>
-    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45"/>
-    </filter>
-    <linearGradient id="canvasBg" x1="0" y1="0" x2="860" y2="360" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0D1117"/>
-      <stop offset="100%" stop-color="#111722"/>
+    <linearGradient id="sky" x2="1" y2="0.15">
+      <stop stop-color="#152b57"/><stop offset=".34" stop-color="#506fa8"/>
+      <stop offset=".71" stop-color="#efb692"/><stop offset="1" stop-color="#ffe3a9"/>
     </linearGradient>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffca9d" stop-opacity=".52"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="820" height="212" rx="16"/></clipPath>
+    <pattern id="lights" width="11" height="14" patternUnits="userSpaceOnUse">
+      <path d="M3 2v4M9 9v2" stroke="#ffe4ad" stroke-width="2" opacity=".6"/>
+    </pattern>
   </defs>
-
-  <!-- Outer Showcase Surface -->
-  <rect x="1" y="1" width="858" height="358" rx="16" fill="url(#canvasBg)" stroke="#30363D" stroke-width="1.5"/>
-
-  <!-- Top-left Anatomy Callout Card (P-0001 / P-0002 / P-0004) -->
-  <g transform="translate(36, 34)">
-    <rect x="0" y="0" width="388" height="114" rx="12" fill="#161B22" stroke="#2B313B" stroke-width="1"/>
-    <text x="18" y="26" fill="#8B949E" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.4">COLUMN-ALIGNED DUAL DISPLAY · 列对齐双行排版</text>
-    <line x1="18" y1="36" x2="370" y2="36" stroke="#262C36" stroke-width="1"/>
-
-    <!-- Sample Row 1 -->
-    <text x="20" y="64" fill="#8B949E" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="14" font-weight="500">美东</text>
-    <text x="64" y="65" fill="#F0F6FC" font-family="Segoe UI, SF Pro Display, sans-serif" font-size="19" font-weight="700" font-variant-numeric="tabular-nums">21:56</text>
-    <text x="128" y="64" fill="#484F58" font-family="Segoe UI, sans-serif" font-size="16">│</text>
-    <text x="146" y="64" fill="#C9D1D9" font-family="Segoe UI, SF Pro Display, sans-serif" font-size="15" font-weight="500" font-variant-numeric="tabular-nums">11/25</text>
-    <rect x="206" y="48" width="154" height="22" rx="6" fill="#1F2630"/>
-    <text x="216" y="63" fill="#8B949E" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="11.5">系统时区 + 当地月/日</text>
-
-    <!-- Sample Row 2 -->
-    <text x="20" y="94" fill="#8B949E" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="14" font-weight="500">北京</text>
-    <text x="64" y="95" fill="#F0F6FC" font-family="Segoe UI, SF Pro Display, sans-serif" font-size="19" font-weight="700" font-variant-numeric="tabular-nums">10:56</text>
-    <text x="128" y="94" fill="#484F58" font-family="Segoe UI, sans-serif" font-size="16">│</text>
-    <text x="146" y="94" fill="#58A6FF" font-family="Segoe UI, SF Pro Display, sans-serif" font-size="15" font-weight="600" font-variant-numeric="tabular-nums">11/26</text>
-    <rect x="206" y="78" width="154" height="22" rx="6" fill="#16263A"/>
-    <text x="216" y="93" fill="#79C0FF" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="11.5">跨日独立标示，绝不错看</text>
-  </g>
-
-  <!-- Hover Tooltip Showcase Card -->
-  <g transform="translate(36, 174)">
-    <rect x="0" y="0" width="98" height="22" rx="11" fill="#1F2937" stroke="#30363D" stroke-width="1"/>
-    <circle cx="14" cy="11" r="3.5" fill="#58A6FF"/>
-    <text x="24" y="15" fill="#C9D1D9" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="11" font-weight="600">悬停提示栏</text>
-
-    <g filter="url(#cardShadow)">
-      <rect x="0" y="30" width="404" height="52" rx="9" fill="#21262D" stroke="#383F49" stroke-width="1"/>
-      <text x="18" y="61" fill="#E6EDF3" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="13.5" font-weight="500" font-variant-numeric="tabular-nums">美东 2026-11-25 周三 21:56  <tspan fill="#484F58">│</tspan>  北京 2026-11-26 周四 10:56</text>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0h820v212H0z"/>
+    <path fill="url(#haze)" d="M0 0h820v212H0z"/>
+    <path fill="#fff8dc" d="M78 29a19 19 0 1 0 21 27A21 21 0 0 1 78 29Z"/>
+    <g fill="#fff" opacity=".8">
+      <circle cx="32" cy="58" r="1.6"/><circle cx="111" cy="18" r="1.2"/><circle cx="180" cy="46" r="1.4"/>
+      <circle cx="52" cy="86" r="1"/><circle cx="140" cy="65" r="1"/><circle cx="201" cy="23" r="1"/>
+      <path d="m33 18 1 4 4 1-4 1-1 4-1-4-4-1 4-1zm85 27 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>
     </g>
-    <!-- Leader line to taskbar clock -->
-    <path d="M 404 56 L 444 56 L 444 134 L 620 134" stroke="#58A6FF" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="4 3"/>
-  </g>
-
-  <!-- Shift + Right-Click Dark Context Menu -->
-  <g transform="translate(476, 30)">
-    <rect x="196" y="0" width="148" height="22" rx="11" fill="#16263A" stroke="#2D4A6D" stroke-width="1"/>
-    <circle cx="210" cy="11" r="3.5" fill="#58A6FF"/>
-    <text x="220" y="15" fill="#93C5FD" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="11" font-weight="600">Shift + 右键菜单</text>
-
-    <g filter="url(#cardShadow)">
-      <rect x="0" y="28" width="344" height="214" rx="10" fill="#1F242C" stroke="#373E47" stroke-width="1"/>
-      <!-- Header -->
-      <text x="16" y="52" fill="#8B949E" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="12">双时区时钟 2.2.0 (Win11 原生 / StartAllBack)</text>
-      <line x1="12" y1="64" x2="332" y2="64" stroke="#2D333B" stroke-width="1"/>
-
-      <!-- Item 1 (Hover highlight) -->
-      <rect x="8" y="71" width="328" height="30" rx="6" fill="#2A323E"/>
-      <path d="M 20 86 L 24 90 L 31 82" stroke="#58A6FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="42" y="90" fill="#F0F6FC" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="13" font-weight="500">启用双时区显示</text>
-
-      <!-- Item 2 -->
-      <path d="M 20 116 L 24 120 L 31 112" stroke="#58A6FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="42" y="120" fill="#E6EDF3" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="13">开机自动启动</text>
-
-      <!-- Item 3 -->
-      <text x="42" y="149" fill="#E6EDF3" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="13">刷新任务栏时钟</text>
-
-      <!-- Item 4 -->
-      <text x="42" y="178" fill="#E6EDF3" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="13">打开详细状态面板...</text>
-
-      <line x1="12" y1="194" x2="332" y2="194" stroke="#2D333B" stroke-width="1"/>
-
-      <!-- Item 5 -->
-      <text x="42" y="220" fill="#C9D1D9" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="13">彻底退出程序（恢复单时区）</text>
+    <circle cx="722" cy="59" r="44" fill="#fff5cb" opacity=".24"/>
+    <circle cx="722" cy="59" r="28" fill="#fff6ce"/>
+    <path d="M565 156q55-27 89-29t56-15q24-10 43-7t67-22v129H565z" fill="#c78977" opacity=".54"/>
+    <path d="M522 178q86-37 131-36t81-13q50-18 86-10v93H522z" fill="#ac7069" opacity=".60"/>
+    <path d="M0 126h19v-21h27v24h28v-12h24v42h50v-33h34v21h17v-35h27v52h57v48H0z" fill="#44577e"/>
+    <path fill="#243959" d="M0 101h23v63h17v-26h29v27h16v-51h8v-10h5V93h4V77h3V60h2v17h3v16h4v11h5v10h8v65h16v-34h17v-10h22v33h16v-19h19v63H0z"/>
+    <path fill="url(#lights)" d="M0 106h18v50H0zM44 145h20v29H44zM91 119h30v59H91zM99 102h14v13H99zM164 140h15v34h-15z"/>
+    <path fill="#734d54" d="M608 178h29v-32h17v30h13v-19h17v18h82v-28h13v-12h15v26h12v-32h14v83H608z"/>
+    <g fill="#573d4c">
+      <path d="M698 177v-38h48v38zm-5-37q19-5 27-16l2-9 2 9q8 11 27 16l-5 3h-48z"/>
+      <path d="M686 156q23-4 30-10h12q7 6 30 10l-6 4h-60zm-10 17q28-5 38-10h16q10 5 38 10l-6 4h-80z"/>
+      <path d="M687 177h70v11h-70zM674 188h96v9h-96zM669 197h107v8H669z"/>
+      <path stroke="#573d4c" stroke-width="2" d="M722 126v-17"/>
     </g>
-    <!-- Leader line down to clock -->
-    <line x1="246" y1="242" x2="246" y2="262" stroke="#58A6FF" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="3 3"/>
-  </g>
-
-  <!-- Simulated Windows 11 Dark Taskbar Strip -->
-  <g transform="translate(24, 286)">
-    <rect x="0" y="0" width="812" height="54" rx="10" fill="#1C2128" stroke="#30363D" stroke-width="1"/>
-    <!-- Subtle taskbar app icons on left -->
-    <rect x="20" y="14" width="26" height="26" rx="6" fill="#2A313C"/>
-    <rect x="27" y="21" width="5" height="5" rx="1" fill="#58A6FF"/>
-    <rect x="34" y="21" width="5" height="5" rx="1" fill="#58A6FF"/>
-    <rect x="27" y="28" width="5" height="5" rx="1" fill="#58A6FF"/>
-    <rect x="34" y="28" width="5" height="5" rx="1" fill="#58A6FF"/>
-    <rect x="58" y="14" width="26" height="26" rx="6" fill="#262C36"/>
-    <rect x="94" y="14" width="26" height="26" rx="6" fill="#262C36"/>
-    <rect x="130" y="14" width="26" height="26" rx="6" fill="#262C36"/>
-
-    <!-- System tray icons -->
-    <g stroke="#C9D1D9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <!-- Chevron -->
-      <path d="M 498 29 L 503 24 L 508 29"/>
-      <!-- Wi-Fi -->
-      <path d="M 526 24 A 11 11 0 0 1 540 24"/>
-      <path d="M 529 28 A 6 6 0 0 1 537 28"/>
-      <circle cx="533" cy="32" r="1" fill="#C9D1D9"/>
-      <!-- Volume -->
-      <path d="M 554 24 L 558 24 L 562 20 L 562 34 L 558 30 L 554 30 Z"/>
-      <path d="M 566 24 A 5 5 0 0 1 566 30"/>
-      <!-- Battery -->
-      <rect x="578" y="22" width="16" height="10" rx="2"/>
-      <rect x="580" y="24" width="10" height="6" rx="1" fill="#C9D1D9" stroke="none"/>
-      <line x1="596" y1="25" x2="596" y2="29"/>
+    <path fill="#f6b489" d="M705 144h34v3h-34zM698 160h48v3h-48zM694 178h56v3h-56z"/>
+    <path fill="#17283f" d="M0 183h29v-9h27v12h19v-4h19v8h42v-7h38v5h52v-2h60v26H0z"/>
+    <path fill="#392f41" d="M572 202q56-17 110-3t138-19v32H572z"/>
+    <path d="M179 181q82 3 139 11t124 3q86-10 139-10t76 7v20H179z" fill="#45516f"/>
+    <path d="M126 186q84-3 148 8t162 7q79-6 129-5t103 9v7H126z" fill="#242f49"/>
+    <rect x="209" y="42" width="402" height="140" rx="20" fill="#192439" opacity=".19"/>
+    <rect x="209" y="36" width="402" height="140" rx="20" fill="#192435" stroke="#53627a" stroke-width="1.5"/>
+    <g fill="#f5f8fc" font-family="Segoe UI, Microsoft YaHei UI, Noto Sans CJK SC, sans-serif" font-size="34" font-weight="500" style="font-variant-numeric:tabular-nums">
+      <g font-size="27" text-anchor="middle"><text x="274" y="91">美东</text><text x="274" y="142">北京</text></g>
+      <text x="326" y="92">21:30</text><text x="326" y="143">10:30</text>
+      <text x="474" y="92">12/31</text><text x="474" y="143">01/01</text>
     </g>
-
-    <!-- Highlighted Dual-Timezone Taskbar Clock Pill -->
-    <rect x="610" y="5" width="162" height="44" rx="7" fill="#262D38" stroke="#3D4B5E" stroke-width="1"/>
-    <text x="622" y="23" fill="#8B949E" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="12">美东</text>
-    <text x="654" y="23" fill="#F0F6FC" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" font-variant-numeric="tabular-nums">21:56</text>
-    <text x="698" y="23" fill="#484F58" font-family="Segoe UI, sans-serif" font-size="12">│</text>
-    <text x="712" y="23" fill="#C9D1D9" font-family="Segoe UI, sans-serif" font-size="12.5" font-variant-numeric="tabular-nums">11/25</text>
-
-    <text x="622" y="40" fill="#8B949E" font-family="Segoe UI, Microsoft YaHei UI, sans-serif" font-size="12">北京</text>
-    <text x="654" y="40" fill="#F0F6FC" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" font-variant-numeric="tabular-nums">10:56</text>
-    <text x="698" y="40" fill="#484F58" font-family="Segoe UI, sans-serif" font-size="12">│</text>
-    <text x="712" y="40" fill="#58A6FF" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600" font-variant-numeric="tabular-nums">11/26</text>
-
-    <!-- Notification Bell -->
-    <g transform="translate(783, 19)" stroke="#C9D1D9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M 6 2 C 3.5 2 2 4 2 7 L 2 11 L 0.5 13 L 11.5 13 L 10 11 L 10 7 C 10 4 8.5 2 6 2 Z"/>
-      <path d="M 4.5 13.5 A 1.6 1.6 0 0 0 7.5 13.5"/>
-      <circle cx="10.5" cy="3" r="3" fill="#58A6FF" stroke="none"/>
-    </g>
+    <path d="M445 65v32m0 19v32" stroke="#f5f8fc" stroke-opacity=".4" stroke-width="2"/>
   </g>
 </svg>
